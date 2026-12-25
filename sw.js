@@ -1,4 +1,4 @@
-const VERSION='0.5.0';
+const VERSION='0.5.1';
 const PREFIX='ruokahuolto-phone-shell-'+self.registration.scope+'-';
 const CACHE=PREFIX+VERSION;
 const SHELL=['./','./index.html','./style.css','./app.mjs','./model.mjs','./storage.mjs','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];

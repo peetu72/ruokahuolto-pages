@@ -156,6 +156,28 @@ export function sortItems(items){
     (a.done?(b.checkedAt??0)-(a.checkedAt??0):(a.sort_order??9999)-(b.sort_order??9999)||
       String(a.category).localeCompare(String(b.category),'fi')||a.name.localeCompare(b.name,'fi')));
 }
+// A plain-text snapshot of the shopping still to do. Never change list state.
+export function shoppingListText(list){
+  const oneLine=value=>String(value??'').replace(/\s+/g,' ').trim();
+  const active=sortItems(list.items).filter(i=>!i.done);
+  const lines=[oneLine(list.name)||'Ostoslista'];
+  const groups=[];
+  for(const item of active){
+    const category=oneLine(item.category)||'Muut';
+    let group=groups.find(g=>g.id===item.category_id&&g.category===category);
+    if(!group){group={id:item.category_id,category,items:[]};groups.push(group);}
+    group.items.push(item);
+  }
+  for(const group of groups){
+    lines.push('',group.category);
+    for(const i of group.items){
+      const amount=oneLine(i.quantity);
+      const quantity=amount?[amount,oneLine(i.unit)].filter(Boolean).join(' '):'';
+      lines.push('• '+oneLine(i.name)+(quantity?' – '+quantity:'')+(i.warning?' ('+oneLine(i.warning)+')':''));
+    }
+  }
+  return lines.join('\n');
+}
 export function validateCatalog(c){
   if(c?.schema!==1||!Array.isArray(c.products)||!Array.isArray(c.categories)||!Array.isArray(c.recipes)
     ||!Array.isArray(c.weekly_items)||!Array.isArray(c.shopping?.templates)||!Array.isArray(c.meal_plan))

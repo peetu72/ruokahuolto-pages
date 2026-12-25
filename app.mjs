@@ -1,4 +1,4 @@
-import {DAYS,initialState,createList,itemFrom,addItems,recipeItems,weeklyItems,templateItems,openWeek,startFood,checkItem,manualAdd,rememberProduct,sortItems,validateCatalog,validateBackup} from './model.mjs';
+import {DAYS,initialState,createList,itemFrom,addItems,recipeItems,weeklyItems,templateItems,openWeek,startFood,checkItem,manualAdd,rememberProduct,sortItems,shoppingListText,validateCatalog,validateBackup} from './model.mjs';
 import {read,write,change} from './storage.mjs';
 
 const $=id=>document.getElementById(id);
@@ -138,7 +138,7 @@ function renderList(l){
   main.innerHTML=`<div class="name-row">${button('back','‹','aria-label="Takaisin"','back')}<h1>${esc(l.name)}</h1>${button('list-menu','⋯','aria-label="Listan asetukset"')}</div>
     <p class="muted">${esc(listDescription(l))} · ${active.length} jäljellä</p>
     <form id="quick-add" class="toolbar"><input class="grow" id="quick-name" list="products" autocomplete="off" placeholder="Lisää ostos…" aria-label="Tuotteen nimi" required><datalist id="products">${productChoices().map(p=>'<option value="'+esc(p.name)+'"></option>').join('')}</datalist><button class="primary">Lisää</button></form>
-    <div class="list-tools">${button('add-recipes','+ Lisää pohjasta / reseptejä',catalog?'':'disabled')}${l.type==='food'?button('start','Uusi ostosjakso',catalog?'':'disabled'):l.type==='week'?button('refresh-week','Palauta viikkopohja',catalog?'':'disabled'):''}${button('paste','Lisää monta')}</div>
+    <div class="list-tools">${button('add-recipes','+ Lisää pohjasta / reseptejä',catalog?'':'disabled')}${l.type==='food'?button('start','Uusi ostosjakso',catalog?'':'disabled'):l.type==='week'?button('refresh-week','Palauta viikkopohja',catalog?'':'disabled'):''}${button('paste','Lisää monta')}${button('share-list','Jaa lista',active.length?'':'disabled')}</div>
     ${active.length?groups.map(g=>`<h3>${esc(g.category)}</h3><div class="items">${g.items.map(renderItem).join('')}</div>`).join(''):'<p class="empty">Ei avoimia ostoksia.</p>'}
     ${done.length?`<h2>Kuitatut (${done.length})</h2><div class="list-tools">${button('reset','Palauta kaikki')}${button('clear','Poista kuitatut','','danger')}</div><div class="items">${done.map(renderItem).join('')}</div>`:''}`;
 }
@@ -169,7 +169,7 @@ function renderSettings(){
   main.innerHTML=`<h1>Asetukset</h1><section class="card"><h2>Keittokirja</h2><p>${catalog?`${catalog.recipes.length} reseptiä · ${catalog.products.length} tuotetta`:'Ei ladattu'}</p><p class="muted">Keittokirjan päivitys ei muuta aktiivisia ostoslistoja.</p>
     ${button('refresh','Päivitä keittokirja','','primary')}</section><h2>Varmuuskopiointi</h2><section class="card stack"><p>Ostoslistat, kuittaukset ja omat tuotteet ovat vain tässä selaimessa. Tallenna varmuuskopio ennen puhelimen vaihtamista tai selaimen tietojen tyhjentämistä.</p>
     ${button('backup','Vie varmuuskopio')}${button('restore','Palauta varmuuskopio')}<input type="file" id="backup-file" class="hidden" accept=".json,application/json">
-    ${button('persist','Pyydä pysyvää tallennustilaa')}</section><p class="muted">Ruokahuolto v0.5.0 · ostoslistat vain tällä laitteella</p>`;
+    ${button('persist','Pyydä pysyvää tallennustilaa')}</section><p class="muted">Ruokahuolto v0.5.1 · ostoslistat vain tällä laitteella</p>`;
 }
 function newList(){
   open(`<h2 id="dialog-title">Uusi lista</h2><form id="new-list-form"><label>Nimi<input name="name" required autofocus></label><label>Listan tyyppi<select name="type"><option value="custom">Oma lista</option><option value="continuous">Jatkuva</option><option value="reusable">Uudelleenkäytettävä</option></select></label><button class="primary full">Luo lista</button></form>`);
@@ -221,6 +221,25 @@ function renderBuilderResults(){
 }
 function pasteDialog(){
   open('<h2 id="dialog-title">Lisää monta ostosta</h2><p>Liitä yksi tuotteen nimi per rivi. Tunnetut tuotteet saavat osastonsa automaattisesti.</p><form id="paste-form"><textarea name="lines" rows="8" required></textarea><button class="primary full">Lisää listalle</button></form>');
+}
+function sharePreview(text){
+  open(`<h2 id="dialog-title">Jaa ostoslista</h2><p>Voit kopioida kuittaamattomat ostokset ja liittää ne viestiin.</p>
+    <textarea id="share-text" class="share-text" rows="12" readonly aria-label="Jaettava ostoslista">${esc(text)}</textarea>
+    ${button('copy-share','Kopioi ostoslista','','primary full')}`);
+}
+async function shareList(list){
+  if(!list.items.some(i=>!i.done))return;
+  const text=shoppingListText(list);
+  if(typeof navigator.share==='function'){
+    try{await navigator.share({text});return;}
+    catch(e){if(e.name==='AbortError')return;}
+  }
+  sharePreview(text);
+}
+async function copyShare(){
+  const field=$('share-text');
+  try{await navigator.clipboard.writeText(field.value);toast('Ostoslista kopioitu');}
+  catch(e){field.focus();field.select();field.setSelectionRange(0,field.value.length);$('dialog-error').textContent='Valitse Kopioi selaimen valikosta.';}
 }
 function backup(){
   const blob=new Blob([JSON.stringify({format:'ruokahuolto-phone-backup',version:1,state},null,2)],{type:'application/json'});
@@ -332,6 +351,8 @@ document.addEventListener('click',async e=>{
         if(await update(s=>{const dest=build.replace?startFood(s,catalog,null,build.carry):listBy(s,build.listId);if(!dest)throw Error('Listaa ei löydy.');addItems(dest,incoming,catalog);selected=dest.id;tab='lists';},'Ostoslista päivitetty'))close();
         break;}
       case 'paste':pasteDialog();break;
+      case 'share-list':await shareList(l);break;
+      case 'copy-share':await copyShare();break;
       case 'refresh':try{await refreshCatalog();toast('Keittokirja päivitetty');}catch(e){toast(e.message);}break;
       case 'backup':backup();break;
       case 'restore':$('backup-file').click();break;
