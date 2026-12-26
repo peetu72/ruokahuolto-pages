@@ -169,7 +169,7 @@ function renderSettings(){
   main.innerHTML=`<h1>Asetukset</h1><section class="card"><h2>Keittokirja</h2><p>${catalog?`${catalog.recipes.length} reseptiä · ${catalog.products.length} tuotetta`:'Ei ladattu'}</p><p class="muted">Keittokirjan päivitys ei muuta aktiivisia ostoslistoja.</p>
     ${button('refresh','Päivitä keittokirja','','primary')}</section><h2>Varmuuskopiointi</h2><section class="card stack"><p>Ostoslistat, kuittaukset ja omat tuotteet ovat vain tässä selaimessa. Tallenna varmuuskopio ennen puhelimen vaihtamista tai selaimen tietojen tyhjentämistä.</p>
     ${button('backup','Vie varmuuskopio')}${button('restore','Palauta varmuuskopio')}<input type="file" id="backup-file" class="hidden" accept=".json,application/json">
-    ${button('persist','Pyydä pysyvää tallennustilaa')}</section><p class="muted">Ruokahuolto v0.5.1 · ostoslistat vain tällä laitteella</p>`;
+    ${button('persist','Pyydä pysyvää tallennustilaa')}</section><p class="muted">Ruokahuolto v0.6.0 · ostoslistat vain tällä laitteella</p>`;
 }
 function newList(){
   open(`<h2 id="dialog-title">Uusi lista</h2><form id="new-list-form"><label>Nimi<input name="name" required autofocus></label><label>Listan tyyppi<select name="type"><option value="custom">Oma lista</option><option value="continuous">Jatkuva</option><option value="reusable">Uudelleenkäytettävä</option></select></label><button class="primary full">Luo lista</button></form>`);
